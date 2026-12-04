@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incident Severity Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an IR tool shown to colleagues and interviewers
+   IDEA a station departure board: one big line says where the incident sits, the rows below say why
+   PICTURE the live severity scale, Medium-High-Critical, with the verdict and its reasoning beside the inputs
+   COLOUR white / black / signal red #e4002b for what matters, one grey; night #0e0e0e
+   TYPE Archivo 112 wt 800 for the verdict + Archivo
+   LAYOUT laptop: inputs left, verdict + scale + reasons right; phone: title, verdict, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5c5c5c,#a6a6a6);--rule:light-dark(#111,#e8e8e8);--soft:light-dark(#f1f1f1,#1c1c1c);--red:#e4002b;--amber:light-dark(#b25e00,#ffb24a);--ok:light-dark(#1f6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{border-top:10px solid var(--rule)}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:18px 0 8px;text-wrap:balance}
+.lede{max-width:70ch;color:var(--mute);margin:0}
+.lede b{color:var(--ink)}
+</style>
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+<h1>Incident severity calculator</h1>
+<p class="lede">The severity reasoning from report <b>INC-2026-1110-001</b> (NetSupport RAT, a reconstructed public training exercise), turned into rules you can test. Change a factor and watch the rating and its reasons move. It opens on the incident as reported.</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.presets button,.reset{font:600 14px Archivo,sans-serif;min-height:44px;padding:8px 14px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:0;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets button:focus-visible,.reset:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+fieldset{border:0;border-top:2px solid var(--rule);margin:0;padding:12px 0 14px}
+legend{font-weight:700;padding:0;margin-bottom:6px;float:left;width:100%}
+.hint{display:block;clear:both;color:var(--mute);font-size:14px;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;clear:both}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);font-size:15px;cursor:pointer;user-select:none}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<main class="band" style="padding-top:8px"><div class="wrap grid">
+
+<section aria-label="Factors">
+<div class="presets" role="group" aria-label="Scenarios" id="presets"></div>
+<form id="f" autocomplete="off"></form>
+<button class="reset" type="button" id="reset">Reset to the incident as reported</button>
+</section>
+
+<style>
+.out{position:sticky;top:12px}
+@media(max-width:820px){.out{position:static}}
+.board{background:var(--ink);color:var(--bg);padding:clamp(18px,2.6vw,30px)}
+.board small{display:block;font-size:14px;opacity:.75}
+.verdict{font-size:clamp(56px,9vw,96px);line-height:1;font-weight:800;font-stretch:118%;letter-spacing:-.03em;margin:4px 0 6px}
+.verdict.crit{color:var(--red)}
+.why{font-size:17px;max-width:44ch;margin:0}
+.scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:18px 0 6px}
+.scale div{height:16px;background:color-mix(in srgb,var(--bg) 22%,transparent);transition:background .25s}
+.scale div.on{background:var(--bg)}
+.scale div.on.c{background:var(--red)}
+.ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:13px;opacity:.8}
+.flag{margin:10px 0 0;font-size:14px;color:var(--bg);opacity:.9}
+.flag:empty{display:none}
+h2{font-size:20px;font-weight:800;margin:22px 0 4px;letter-spacing:-.01em}
+.rows{list-style:none;margin:0;padding:0;border-top:2px solid var(--rule)}
+.rows li{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.pull{font-weight:700;font-size:14px;white-space:nowrap}
+.up{color:var(--red)}.down{color:var(--ok)}.neu{color:var(--mute)}.unk{color:var(--amber)}
+.rows b{font-weight:700}
+.acts{margin:0;padding-left:1.2em}
+.acts li{margin:4px 0}
+.note{font-size:14px;color:var(--mute);border-left:4px solid var(--red);padding:2px 0 2px 12px;margin-top:18px}
+</style>
+<section class="out" aria-live="polite">
+<div class="board">
+<small>Severity</small>
+<div class="verdict" id="lvl">HIGH</div>
+<p class="why" id="why"></p>
+<div class="scale" id="scale"><div></div><div></div><div class="c"></div></div>
+<div class="ticks"><span>Medium</span><span>High</span><span>Critical</span></div>
+<p class="flag" id="flag"></p>
+</div>
+<h2>What pulls it, factor by factor</h2>
+<ul class="rows" id="rows"></ul>
+<h2>What this rating sets in motion</h2>
+<ol class="acts" id="acts"></ol>
+<p class="note"><b>Two things the report leaves open.</b> It never defines Low, so nothing here rates Low. It also disagrees with itself on multiple hosts: "Why not Critical" lists wider scope as a Critical trigger, but the escalation criteria say a second host keeps it HIGH and turns it into a multi-host incident. This page follows the escalation criteria, because they are the written procedure.</p>
+</section>
+</div></main>
+
+<style>
+footer{border-top:2px solid var(--rule)}
+footer p{max-width:80ch;color:var(--mute);font-size:14px;margin:0}
+</style>
+<footer class="band"><div class="wrap"><p>Rules come from Section 6 of the report: the severity matrix, "Why not Critical", "Why not Medium", the escalation criteria, and the clause that severity is revised when host forensics lands. The exercise is the Malware-Traffic-Analysis.net capture of 2026-11-10. No real organisation or person is involved. Author: Sai Vivek Rangaraju.</p></div></footer>
+
+<script>
+{
+const F=[
+ {k:'conf',q:'Malicious activity confirmed?',h:'Two independent signals on one host, or a self-identifying beacon, count as confirmed.',o:[['yes','Yes, confirmed'],['low','Low-confidence detection']]},
+ {k:'access',q:'Did the attacker establish access?',h:'A C2 channel that answered, versus one blocked before it connected.',o:[['yes','Yes, C2 established'],['blocked','No, blocked']]},
+ {k:'cap',q:'Attacker capability',o:[['interactive','Interactive remote control'],['limited','Non-interactive only']]},
+ {k:'active',q:'Is access still active?',o:[['yes','Still active at end of observation'],['ended','Ended / contained']]},
+ {k:'hosts',q:'Hosts matching any IOC',h:'Result of the estate-wide IOC hunt.',o:[['one','One host'],['multi','More than one']]},
+ {k:'lat',q:'Lateral movement observed?',o:[['no','None'],['yes','Yes']]},
+ {k:'exfil',q:'Bulk exfiltration observed?',o:[['no','None'],['yes','Yes']]},
+ {k:'data',q:'Data accessed, per host forensics',o:[['unknown','Unknown (network evidence only)'],['beacon','Nothing beyond beaconing'],['sensitive','Files or credentials accessed']]},
+ {k:'priv',q:'Account privilege',o:[['unknown','Unknown, treated as standard user'],['standard','Standard user, confirmed'],['priv','Privileged account compromised']]}
+];
+const BASE={conf:'yes',access:'yes',cap:'interactive',active:'yes',hosts:'one',lat:'no',exfil:'no',data:'unknown',priv:'unknown'};
+const PRE=[
+ ['As reported',{}],
+ ['Hunt finds a second host',{hosts:'multi'}],
+ ['Lateral movement seen',{lat:'yes'}],
+ ['Forensics: beacon only',{data:'beacon',active:'ended',priv:'standard'}],
+ ['Forensics: files accessed',{data:'sensitive'}],
+ ['Blocked at the proxy',{access:'blocked',active:'ended'}]
+];
+let st={...BASE};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('f').innerHTML=F.map(f=>`<fieldset><legend>${esc(f.q)}</legend>${f.h?`<span class="hint">${esc(f.h)}</span>`:''}<div class="seg">${f.o.map(([v,l])=>`<label><input type="radio" name="${f.k}" id="${f.k}-${v}" value="${v}"><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`).join('');
+$('presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(p[0])}</button>`).join('');
+
+function rate(s){
+ const r={lvl:'HIGH',why:'',flag:'',rows:[],acts:[]};
+ const row=(pull,cls,txt)=>r.rows.push([pull,cls,txt]);
+ row(s.conf==='yes'?'Up':'Down',s.conf==='yes'?'up':'down',s.conf==='yes'?'<b>Confirmed.</b> Self-identifying RAT beacon plus a known-bad DNS lookup.':'<b>Low confidence.</b> One signal, not yet corroborated.');
+ row(s.access==='yes'?'Up':'Down',s.access==='yes'?'up':'down',s.access==='yes'?'<b>Access established.</b> The C2 channel answered.':'<b>Blocked attempt.</b> No established access.');
+ row(s.cap==='interactive'?'Up':'Neutral',s.cap==='interactive'?'up':'neu',s.cap==='interactive'?'<b>Interactive control.</b> Screen, control, file transfer and commands.':'<b>Non-interactive.</b> No hands-on-keyboard capability.');
+ row(s.active==='yes'?'Up':'Neutral',s.active==='yes'?'up':'neu',s.active==='yes'?'<b>Still active</b> when observation ended, so assume it continued.':'<b>Ended or contained.</b>');
+ row(s.hosts==='one'?'Down':'Scope',s.hosts==='one'?'down':'up',s.hosts==='one'?'<b>One host, one user.</b>':'<b>More than one host.</b> Multi-host incident, with coordinated containment.');
+ row(s.lat==='no'?'Down':'Up',s.lat==='no'?'down':'up',s.lat==='no'?'<b>No lateral movement</b> in the evidence.':'<b>Lateral movement observed.</b>');
+ row(s.exfil==='no'?'Down':'Up',s.exfil==='no'?'down':'up',s.exfil==='no'?'<b>No bulk exfiltration.</b> Upload is beacon-sized.':'<b>Bulk exfiltration observed.</b>');
+ row(s.data==='unknown'?'Up':s.data==='beacon'?'Down':'Up',s.data==='unknown'?'unk':s.data==='beacon'?'down':'up',s.data==='unknown'?'<b>Unknown, which is not the same as none.</b> Interactive access can\'t be ruled out from network traffic.':s.data==='beacon'?'<b>Forensics: nothing beyond beaconing.</b>':'<b>Forensics: files or credentials accessed.</b>');
+ row(s.priv==='priv'?'Up':'Neutral',s.priv==='priv'?'up':'neu',s.priv==='priv'?'<b>Privileged account compromised.</b>':s.priv==='standard'?'<b>Standard user</b>, confirmed.':'<b>Unknown</b>, so treated as a standard domain user.');
+
+ const crit=[];
+ if(s.lat==='yes')crit.push('lateral movement was observed');
+ if(s.exfil==='yes')crit.push('bulk exfiltration was observed');
+ if(s.data==='sensitive')crit.push('forensics shows files or credentials were accessed');
+ if(s.priv==='priv')crit.push('a privileged account is compromised');
+
+ if(s.conf!=='yes'||s.access!=='yes'){
+  r.lvl='MEDIUM';
+  r.why=s.access!=='yes'?'A blocked attempt with no established access is Medium. Keep the IOCs and hunt for anything that got through.':'A low-confidence detection is Medium until a second, independent signal confirms it.';
+  if(crit.length){r.flag='Some escalation factors are set, but they assume established access. Recheck the inputs.';}
+  r.acts=['Validate the detection: which host, is the indicator known-bad, did a connection follow?','Block the indicators at the proxy and DNS layers.','Run a historical IOC hunt and record the result, even zero hits.'];
+  return r;
+ }
+ if(crit.length){
+  r.lvl='CRITICAL';
+  r.why='Critical because '+crit.join(', and ')+'.';
+  r.acts=['Escalate immediately to the incident commander and CISO.'];
+  if(s.lat==='yes')r.acts.push('Run an enterprise-wide hunt: new hosts, new credentials, SMB or PsExec-style activity.');
+  if(s.exfil==='yes'||s.data==='sensitive')r.acts.push('Start the data-breach process: legal and compliance assess notification. The SOC does not decide this alone.');
+  if(s.priv==='priv')r.acts.push('Reset the privileged account, revoke its sessions and Kerberos tickets, and review what it touched.');
+  r.acts.push('Block IOCs, isolate (powered on), preserve disk and memory, then re-image, in that order.');
+  return r;
+ }
+ r.lvl='HIGH';
+ if(s.data==='beacon'){
+  r.why='Still High while it is open, but forensics found nothing beyond beaconing. The report allows a downgrade in its final version.';
+  r.flag='Candidate for downgrade: record the forensics finding and revise the rating in the final report.';
+ }else{
+  r.why=s.cap==='interactive'?'High because of capability plus uncertainty: interactive access to a domain-joined host, with no way to see from the network what the attacker did.':'High: confirmed access on a domain-joined host.';
+ }
+ if(s.hosts==='multi')r.flag='Multi-host: the rating stays High, but containment scales to a coordinated response across every matching host.';
+ r.acts=['Block the C2 and delivery IOCs at the proxy and DNS layers.','Isolate the host: switch port or NAC, kept powered on for memory.','Hunt the IOCs across the estate the same day; any match joins the scope.','Reset the user\'s credentials and revoke sessions after isolation.','Preserve disk and memory, then re-image from a known-clean build.'];
+ return r;
+}
+
+function paint(){
+ for(const f of F){const el=$(`${f.k}-${st[f.k]}`);if(el)el.checked=true;}
+ const r=rate(st);
+ const lv=$('lvl');lv.textContent=r.lvl;lv.className='verdict'+(r.lvl==='CRITICAL'?' crit':'');
+ $('why').textContent=r.why;$('flag').textContent=r.flag;
+ const n={MEDIUM:1,HIGH:2,CRITICAL:3}[r.lvl];
+ [...$('scale').children].forEach((d,i)=>d.classList.toggle('on',i<n));
+ $('rows').innerHTML=r.rows.map(([p,c,t])=>`<li><span class="pull ${c}">${p==='Up'?'▲ Up':p==='Down'?'▼ Down':esc(p)}</span><span>${t}</span></li>`).join('');
+ $('acts').innerHTML=r.acts.map(a=>`<li>${esc(a)}</li>`).join('');
+ const key=JSON.stringify(st);
+ document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',String(JSON.stringify({...BASE,...PRE[b.dataset.i][1]})===key)));
+}
+$('f').addEventListener('change',e=>{if(e.target.name){st[e.target.name]=e.target.value;paint();}});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st={...BASE,...PRE[b.dataset.i][1]};paint();});
+$('reset').addEventListener('click',()=>{st={...BASE};paint();});
+paint();
+}
+</script>
+</body></html>
