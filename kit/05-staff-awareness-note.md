@@ -31,6 +31,8 @@ Thanks for keeping an eye out.
 
 *Security awareness team*
 
+*Template — training reconstruction, not a real incident. The incident mentioned above is INC-2026-1110-001, a reconstruction of a public training exercise; no real employee or computer was affected. Before sending, replace the second paragraph with your own real event or remove it, then delete this line.*
+
 ---
 
 *Writer's note, not for sending:* this matches follow-up 8 of the incident report. In the exercise, the delivery was a PowerShell download; the lure itself wasn't visible, so this note describes the ClickFix pattern that the delivery is consistent with, without claiming it was proven. It doesn't name the user, per the report's communication plan.

@@ -44,3 +44,7 @@
 **Next update:** SOC lead, same business day, with the search result.
 
 The employee is not named outside the response team. Full detail is in the incident report, Sections 3–6.
+
+---
+
+*Template — training reconstruction, not a real incident. This brief describes INC-2026-1110-001, a reconstruction of the public Malware-Traffic-Analysis.net exercise of 10 November 2026. No real organisation, employee or system was affected, and none of the decisions above were taken. Adapt every fact before using this as a real brief.*
